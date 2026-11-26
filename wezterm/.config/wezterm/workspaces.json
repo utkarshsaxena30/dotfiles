@@ -9,17 +9,17 @@
     "inactive_pane_brightness": 0.4
   },
   "copilot_sessions": {
-    "cayman-general": {
+    "cayman-token-grids": {
       "os": "windows",
       "cwd": "C:\\Users\\utsaxena\\work",
-      "name": "cayman-general",
-      "description": "Cayman general engineering & Azure"
+      "name": "cayman-token-grids",
+      "description": "Cayman token grids"
     },
-    "cayman-onboarding": {
+    "cayman-pricing-overrides": {
       "os": "windows",
       "cwd": "C:\\Users\\utsaxena\\work",
-      "name": "cayman-onboarding",
-      "description": "Cayman services onboarding"
+      "name": "cayman-pricing-overrides",
+      "description": "Cayman pricing overrides"
     },
     "cayman-revenue-sku": {
       "os": "windows",
@@ -62,6 +62,30 @@
       "cwd": "~/repositories/Documentation",
       "name": "docker",
       "description": "Learning Docker"
+    },
+    "exploration-1": {
+      "os": "windows",
+      "cwd": "C:\\Users\\utsaxena\\work\\cayman",
+      "name": "exploration-1",
+      "description": "Cayman exploration (TBD)"
+    },
+    "exploration-2": {
+      "os": "windows",
+      "cwd": "C:\\Users\\utsaxena\\work\\cayman",
+      "name": "exploration-2",
+      "description": "Cayman exploration (TBD)"
+    },
+    "exploration-3": {
+      "os": "windows",
+      "cwd": "C:\\Users\\utsaxena\\work\\cayman",
+      "name": "exploration-3",
+      "description": "Cayman exploration (TBD)"
+    },
+    "exploration-4": {
+      "os": "windows",
+      "cwd": "C:\\Users\\utsaxena\\work\\cayman",
+      "name": "exploration-4",
+      "description": "Cayman exploration (TBD)"
     }
   },
   "tabs": [
@@ -76,14 +100,14 @@
         },
         {
           "type": "copilot",
-          "session": "cayman-general",
+          "session": "cayman-token-grids",
           "split": "right",
           "target_pane": 1,
           "size": 0.5
         },
         {
           "type": "copilot",
-          "session": "cayman-onboarding",
+          "session": "cayman-pricing-overrides",
           "split": "bottom",
           "target_pane": 1,
           "size": 0.5
@@ -98,19 +122,33 @@
       ]
     },
     {
-      "title": "work-sq",
+      "title": "work-exploration",
       "window": "windows",
       "os": "windows",
       "panes": [
         {
-          "type": "nvim",
-          "cwd": "C:\\Users\\utsaxena\\work\\SQ-pricing-availability"
+          "type": "copilot",
+          "session": "exploration-1"
         },
         {
-          "type": "shell",
-          "cwd": "C:\\Users\\utsaxena\\work",
+          "type": "copilot",
+          "session": "exploration-2",
           "split": "right",
           "target_pane": 1,
+          "size": 0.5
+        },
+        {
+          "type": "copilot",
+          "session": "exploration-3",
+          "split": "bottom",
+          "target_pane": 1,
+          "size": 0.5
+        },
+        {
+          "type": "copilot",
+          "session": "exploration-4",
+          "split": "bottom",
+          "target_pane": 2,
           "size": 0.5
         }
       ]
