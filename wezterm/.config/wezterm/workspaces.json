@@ -63,29 +63,29 @@
       "name": "docker",
       "description": "Learning Docker"
     },
-    "exploration-1": {
+    "cayman-playtest": {
       "os": "windows",
-      "cwd": "C:\\Users\\utsaxena\\work\\cayman",
-      "name": "exploration-1",
-      "description": "Cayman exploration (TBD)"
+      "cwd": "C:\\Users\\utsaxena\\work",
+      "name": "cayman-playtest",
+      "description": "Cayman playtest"
     },
-    "exploration-2": {
+    "cayman-s360": {
       "os": "windows",
-      "cwd": "C:\\Users\\utsaxena\\work\\cayman",
-      "name": "exploration-2",
-      "description": "Cayman exploration (TBD)"
+      "cwd": "C:\\Users\\utsaxena\\work",
+      "name": "cayman-s360",
+      "description": "Cayman S360"
     },
-    "exploration-3": {
+    "cayman-wdp-icm-ask": {
       "os": "windows",
-      "cwd": "C:\\Users\\utsaxena\\work\\cayman",
-      "name": "exploration-3",
-      "description": "Cayman exploration (TBD)"
+      "cwd": "C:\\Users\\utsaxena\\work",
+      "name": "cayman-wdp-icm-ask",
+      "description": "Cayman WDP IcM ask"
     },
-    "exploration-4": {
+    "cayman-m365-xprice": {
       "os": "windows",
-      "cwd": "C:\\Users\\utsaxena\\work\\cayman",
-      "name": "exploration-4",
-      "description": "Cayman exploration (TBD)"
+      "cwd": "C:\\Users\\utsaxena\\work",
+      "name": "cayman-m365-xprice",
+      "description": "Cayman M365 xprice"
     }
   },
   "tabs": [
@@ -128,25 +128,25 @@
       "panes": [
         {
           "type": "copilot",
-          "session": "exploration-1"
+          "session": "cayman-playtest"
         },
         {
           "type": "copilot",
-          "session": "exploration-2",
+          "session": "cayman-s360",
           "split": "right",
           "target_pane": 1,
           "size": 0.5
         },
         {
           "type": "copilot",
-          "session": "exploration-3",
+          "session": "cayman-wdp-icm-ask",
           "split": "bottom",
           "target_pane": 1,
           "size": 0.5
         },
         {
           "type": "copilot",
-          "session": "exploration-4",
+          "session": "cayman-m365-xprice",
           "split": "bottom",
           "target_pane": 2,
           "size": 0.5
