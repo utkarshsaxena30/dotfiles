@@ -39,3 +39,7 @@
 # Create this file on each machine (see README).
 [include]
 	path = ~/.gitconfig.local
+[credential "azrepos:org/microsoft"]
+	username = utsaxena@microsoft.com
+[credential "azrepos:org/saxenautkarsh0"]
+	azureAuthority = https://login.microsoftonline.com/9df1aa7c-630b-400f-89cb-17f6861e3dac
