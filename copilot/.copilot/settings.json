@@ -1,0 +1,40 @@
+{
+  "renderMarkdown": true,
+  "theme": "auto",
+  "showReasoning": false,
+  "logLevel": "all",
+  "enabledPlugins": {
+    "workiq@work-iq": true,
+    "computer-use": true
+  },
+  "extraKnownMarketplaces": {
+    "awesome-spx": {
+      "source": {
+        "source": "github",
+        "repo": "gaming-microsoft/awesome-spx"
+      }
+    },
+    "gaming-xpci-marketplace": {
+      "source": {
+        "source": "github",
+        "repo": "gaming-microsoft/Gaming.XPCi.Workspace"
+      }
+    },
+    "gaming-ai-skills": {
+      "source": {
+        "source": "github",
+        "repo": "gaming-microsoft/ai-skills"
+      }
+    },
+    "work-iq": {
+      "source": {
+        "source": "github",
+        "repo": "microsoft/work-iq"
+      }
+    }
+  },
+  "autoUpdatesChannel": "stable",
+  "model": "claude-opus-5.5",
+  "editorMode": "vim",
+  "contextTier": "long_context"
+}

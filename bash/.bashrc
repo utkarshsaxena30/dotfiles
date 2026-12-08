@@ -126,3 +126,30 @@ alias vim=nvim
 alias vi=nvim
 alias docs="cd ~/repositories/Documentation/"
 alias vid="docs && vi"
+
+# An org-managed model default replaces settings.json's model at startup and drops contextTier.
+# Explicit flags take precedence, so new sessions get the saved model and tier as flags.
+# Subcommands and resumed sessions pass through untouched.
+copilot() {
+    local a model tier settings="${COPILOT_HOME:-$HOME/.copilot}/settings.json"
+    local -a extra=()
+    if [ $# -gt 0 ] && [[ $1 != -* ]]; then command copilot "$@"; return; fi
+    for a in "$@"; do
+        case "$a" in
+            -r|--resume|--resume=*|--continue|--model|--model=*|--context|--context=*)
+                command copilot "$@"; return ;;
+        esac
+    done
+    { read -r model; read -r tier; } < <(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d.get("model","")); print(d.get("contextTier",""))' "$settings" 2>/dev/null)
+    [ -n "$model" ] && extra+=(--model "$model")
+    [ -n "$tier" ] && extra+=(--context "$tier")
+    command copilot "${extra[@]}" "$@"
+}
+
+# Warn when Copilot CLI config drifts out of dotfiles (a real file replaced the stow symlink)
+for f in settings.json mcp-config.json; do
+    if [ -e ~/.copilot/$f ] && [[ "$(readlink -f ~/.copilot/$f)" != "$HOME/dotfiles/"* ]]; then
+        echo "dotfiles: ~/.copilot/$f is no longer linked. Merge it into ~/dotfiles/copilot/.copilot/$f, remove it, then run: cd ~/dotfiles && stow copilot" >&2
+    fi
+done
+unset f

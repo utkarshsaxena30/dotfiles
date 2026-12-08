@@ -1,0 +1,2 @@
+# Windows-only package, linked by setup-windows.ps1. Keep `stow */` from linking it into the WSL home.
+profile\.ps1

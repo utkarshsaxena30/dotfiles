@@ -16,11 +16,14 @@ dotfiles/
 ├── copilot/              -> package "copilot"
 │   └── .copilot/
 │       ├── skills/...        ~/.copilot/skills/...
+│       ├── settings.json     ~/.copilot/settings.json
 │       └── mcp-config.json   ~/.copilot/mcp-config.json
 ├── git/                  -> package "git"
 │   └── .gitconfig            ~/.gitconfig
 ├── nvim/                 -> package "nvim"
 │   └── .config/nvim/...      ~/.config/nvim/...
+├── powershell/           -> Windows only (stow ignores it)
+│   └── profile.ps1           loaded by both PowerShell profiles
 ├── tmux/                 -> package "tmux"
 │   └── .tmux.conf            ~/.tmux.conf
 ├── wezterm/              -> package "wezterm"
@@ -155,19 +158,36 @@ stow -nv nvim         # dry-run, verbose
 
 To keep file I/O fast and avoid cross-OS symlink issues between Windows and WSL, maintain separate git clones of `dotfiles` on each OS (`~/dotfiles` in WSL and `C:\Users\<user>\dotfiles` on Windows) synced via GitHub.
 
-On Windows PowerShell:
+From PowerShell 7 (`pwsh`) with Developer Mode on, or from an elevated shell:
 
 ```powershell
 cd ~\dotfiles
 .\setup-windows.ps1
 ```
 
+Windows PowerShell 5.1 can't create file symlinks without admin, even with Developer Mode on. The script fails instead of falling back to hard links, because a hard link silently stops tracking the repo once git or an app replaces the file.
+
 `setup-windows.ps1` creates native Windows directory junctions and file symlinks (backing up any existing files first) for:
 - `~/.config/wezterm` → `dotfiles/wezterm/.config/wezterm`
 - `$env:LOCALAPPDATA\nvim` → `dotfiles/nvim/.config/nvim`
-- `~/.copilot/skills` and `~/.copilot/mcp-config.json`
+- `~/.copilot/skills`, `~/.copilot/settings.json` and `~/.copilot/mcp-config.json`
 - `~/.tmux.conf` and `~/.gitconfig`
+- Appends a loader line to the Windows PowerShell 5.1 and PowerShell 7 profiles (under Documents) that dot-sources `dotfiles/powershell/profile.ps1`. Documents may be synced by OneDrive, so the script appends a line there instead of creating a symlink.
 - Registers the `Dotfiles-WezTerm-Workspace` Windows logon scheduled task (pass `-SkipStartupTask` to skip or `-UnregisterStartupTask` to remove).
+
+Run `.\setup-windows.ps1 -Check` to verify every link without changing anything. It exits non-zero and names any path that has turned back into a regular file, or any profile that is missing its loader line.
+
+## Copilot CLI config sync
+
+The `copilot` package shares three things across WSL and Windows: `settings.json` (preferences, plugins, marketplaces), `mcp-config.json` (MCP servers) and `skills/`. Both CLIs write through the symlinks, so `copilot config …`, `/model --global`, `/config` and `copilot mcp add` edit the file in this repo. Commit the change on one machine and pull it on the other.
+
+Everything else in `~/.copilot` stays machine-local and must not be added here. `config.json` holds login tokens and CLI-managed state, and `permissions-config.json` holds tool approvals keyed by OS-specific paths.
+
+If a config file stops being a symlink, `.bashrc` prints a warning at shell start on WSL. On Windows, `setup-windows.ps1 -Check` reports it. To repair either one, merge the drifted file into the dotfiles copy, delete it, and relink (`stow copilot` or `.\setup-windows.ps1`).
+
+### Why `copilot` is a shell function
+
+An organization-managed model default replaces the `model` from `settings.json` when a session starts and clears `contextTier`. Picking the model again in `/model` then gives it the default tier. Launch flags take precedence over the managed default. So `.bashrc` and `powershell/profile.ps1` define a `copilot` function that reads `model` and `contextTier` from `settings.json` and passes them as `--model` and `--context` to new sessions. Subcommands (`copilot mcp …`), `--resume`, `--continue` and explicit `--model` or `--context` pass through unchanged. Use `command copilot` in bash to bypass it.
 
 ## Declarative Multi-OS Workspace (`wezterm/.config/wezterm/workspaces.json`)
 

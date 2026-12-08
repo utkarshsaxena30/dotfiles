@@ -4,15 +4,21 @@
     Creates native Windows junctions/symlinks from $HOME into this dotfiles clone
     (zero cross-OS WSL links) and optionally registers WezTerm to launch at logon.
 
+    File links must be real symbolic links. Run from PowerShell 7 (pwsh) with
+    Developer Mode on, or from an elevated shell. Windows PowerShell 5.1 cannot
+    create unprivileged symlinks.
+
 .EXAMPLE
     .\setup-windows.ps1
     .\setup-windows.ps1 -SkipStartupTask
     .\setup-windows.ps1 -UnregisterStartupTask
+    .\setup-windows.ps1 -Check
 #>
 [CmdletBinding()]
 param(
     [switch]$SkipStartupTask,
-    [switch]$UnregisterStartupTask
+    [switch]$UnregisterStartupTask,
+    [switch]$Check
 )
 
 $ErrorActionPreference = 'Stop'
@@ -57,45 +63,113 @@ function Set-DotfileLink {
         New-Item -ItemType Junction -Path $LinkPath -Target $TargetPath | Out-Null
         Write-Host "[LINKED] (Junction) $LinkPath -> $TargetPath" -ForegroundColor Cyan
     } else {
+        # No hard-link fallback: a hard link silently stops tracking the repo
+        # once git or an app replaces the file, so failing loudly is better.
         try {
-            New-Item -ItemType SymbolicLink -Path $LinkPath -Target $TargetPath | Out-Null
-            Write-Host "[LINKED] (SymbolicLink) $LinkPath -> $TargetPath" -ForegroundColor Cyan
+            New-Item -ItemType SymbolicLink -Path $LinkPath -Target $TargetPath -ErrorAction Stop | Out-Null
         } catch {
-            New-Item -ItemType HardLink -Path $LinkPath -Target $TargetPath | Out-Null
-            Write-Host "[LINKED] (HardLink) $LinkPath -> $TargetPath" -ForegroundColor Cyan
+            throw "Could not create symlink $LinkPath -> $TargetPath. Run from pwsh 7 with Developer Mode on, or from an elevated shell. ($_)"
+        }
+        Write-Host "[LINKED] (SymbolicLink) $LinkPath -> $TargetPath" -ForegroundColor Cyan
+    }
+}
+
+function Test-DotfileLink {
+    param(
+        [Parameter(Mandatory)][string]$LinkPath,
+        [Parameter(Mandatory)][string]$TargetPath
+    )
+
+    $existing = Get-Item -LiteralPath $LinkPath -Force -ErrorAction SilentlyContinue
+    $currentTarget = if ($existing) { $existing.Target | Select-Object -First 1 }
+    $resolved = if ($currentTarget) { (Resolve-Path -LiteralPath $currentTarget -ErrorAction SilentlyContinue).Path }
+
+    if (-not $existing) {
+        Write-Host "[MISSING] $LinkPath" -ForegroundColor Red
+    } elseif (-not $existing.LinkType) {
+        Write-Host "[DRIFT] $LinkPath is a regular $(if ($existing.PSIsContainer) { 'directory' } else { 'file' }), not a link" -ForegroundColor Red
+    } elseif ($resolved -ne (Resolve-Path -LiteralPath $TargetPath).Path) {
+        Write-Host "[WRONG TARGET] $LinkPath -> $currentTarget" -ForegroundColor Red
+    } else {
+        Write-Host "[OK] ($($existing.LinkType)) $LinkPath" -ForegroundColor Green
+        return $true
+    }
+    return $false
+}
+
+$Links = @(
+    # Directory junctions (no admin privileges required)
+    @{ LinkPath = "$HOME\.config\wezterm";            Target = 'wezterm\.config\wezterm';         Kind = 'Junction' }
+    @{ LinkPath = "$env:LOCALAPPDATA\nvim";           Target = 'nvim\.config\nvim';               Kind = 'Junction' }
+    @{ LinkPath = "$HOME\.copilot\skills";            Target = 'copilot\.copilot\skills';         Kind = 'Junction' }
+    # File symlinks
+    @{ LinkPath = "$HOME\.tmux.conf";                 Target = 'tmux\.tmux.conf';                 Kind = 'FileLink' }
+    @{ LinkPath = "$HOME\.gitconfig";                 Target = 'git\.gitconfig';                  Kind = 'FileLink' }
+    @{ LinkPath = "$HOME\.copilot\mcp-config.json";   Target = 'copilot\.copilot\mcp-config.json'; Kind = 'FileLink' }
+    @{ LinkPath = "$HOME\.copilot\settings.json";     Target = 'copilot\.copilot\settings.json';  Kind = 'FileLink' }
+)
+
+# Profiles live under Documents, which OneDrive may sync, so they get a loader line
+# instead of a symlink. One shared script serves both Windows PowerShell 5.1 and pwsh 7.
+$SharedProfile = Join-Path $DotfilesRoot 'powershell\profile.ps1'
+$ProfileLoader = "if (Test-Path -LiteralPath '$SharedProfile') { . '$SharedProfile' }"
+$Documents = [Environment]::GetFolderPath('MyDocuments')
+$HostProfiles = @(
+    (Join-Path $Documents 'WindowsPowerShell\Microsoft.PowerShell_profile.ps1')
+    (Join-Path $Documents 'PowerShell\Microsoft.PowerShell_profile.ps1')
+)
+
+function Test-ProfileLoader {
+    param([Parameter(Mandatory)][string]$ProfilePath)
+    (Test-Path -LiteralPath $ProfilePath) -and
+        (Select-String -LiteralPath $ProfilePath -SimpleMatch $SharedProfile -Quiet)
+}
+
+if ($Check) {
+    Write-Host "=== Checking Windows Dotfile links against $DotfilesRoot ===" -ForegroundColor Magenta
+    $healthy = $true
+    foreach ($link in $Links) {
+        if (-not (Test-DotfileLink -LinkPath $link.LinkPath -TargetPath (Join-Path $DotfilesRoot $link.Target))) {
+            $healthy = $false
         }
     }
+    foreach ($hostProfile in $HostProfiles) {
+        if (Test-ProfileLoader -ProfilePath $hostProfile) {
+            Write-Host "[OK] (Loader) $hostProfile" -ForegroundColor Green
+        } else {
+            Write-Host "[MISSING LOADER] $hostProfile does not load $SharedProfile" -ForegroundColor Red
+            $healthy = $false
+        }
+    }
+    if (-not $healthy) {
+        Write-Host "Merge any changes from drifted files into the dotfiles copy, then rerun .\setup-windows.ps1" -ForegroundColor Yellow
+        exit 1
+    }
+    return
 }
 
 Write-Host "=== Linking Windows Dotfiles from $DotfilesRoot ===" -ForegroundColor Magenta
 
-# 1. Directory Junctions (No Admin privileges required)
-Set-DotfileLink -LinkPath "$HOME\.config\wezterm" `
-                -TargetPath (Join-Path $DotfilesRoot 'wezterm\.config\wezterm') `
-                -Kind 'Junction'
+foreach ($link in $Links) {
+    Set-DotfileLink -LinkPath $link.LinkPath `
+                    -TargetPath (Join-Path $DotfilesRoot $link.Target) `
+                    -Kind $link.Kind
+}
 
-Set-DotfileLink -LinkPath "$env:LOCALAPPDATA\nvim" `
-                -TargetPath (Join-Path $DotfilesRoot 'nvim\.config\nvim') `
-                -Kind 'Junction'
+foreach ($hostProfile in $HostProfiles) {
+    if (Test-ProfileLoader -ProfilePath $hostProfile) {
+        Write-Host "[OK] Profile already loads dotfiles: $hostProfile" -ForegroundColor Green
+        continue
+    }
+    $profileDir = Split-Path -Parent $hostProfile
+    if (-not (Test-Path -LiteralPath $profileDir)) {
+        New-Item -ItemType Directory -Path $profileDir -Force | Out-Null
+    }
+    Add-Content -LiteralPath $hostProfile -Value $ProfileLoader
+    Write-Host "[PROFILE] Added dotfiles loader to $hostProfile" -ForegroundColor Cyan
+}
 
-Set-DotfileLink -LinkPath "$HOME\.copilot\skills" `
-                -TargetPath (Join-Path $DotfilesRoot 'copilot\.copilot\skills') `
-                -Kind 'Junction'
-
-# 2. File Links
-Set-DotfileLink -LinkPath "$HOME\.tmux.conf" `
-                -TargetPath (Join-Path $DotfilesRoot 'tmux\.tmux.conf') `
-                -Kind 'FileLink'
-
-Set-DotfileLink -LinkPath "$HOME\.gitconfig" `
-                -TargetPath (Join-Path $DotfilesRoot 'git\.gitconfig') `
-                -Kind 'FileLink'
-
-Set-DotfileLink -LinkPath "$HOME\.copilot\mcp-config.json" `
-                -TargetPath (Join-Path $DotfilesRoot 'copilot\.copilot\mcp-config.json') `
-                -Kind 'FileLink'
-
-# 3. Startup Task (Task Scheduler OnLogon -> WezTerm Workspace)
+# Startup Task (Task Scheduler OnLogon -> WezTerm Workspace)
 if ($UnregisterStartupTask) {
     if (Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue) {
         Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false

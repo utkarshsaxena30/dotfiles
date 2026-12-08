@@ -1,3 +1,20 @@
 {
-  "mcpServers": {}
+  "mcpServers": {
+    "workiq": {
+      "tools": [
+        "*"
+      ],
+      "type": "http",
+      "url": "https://workiq.svc.cloud.microsoft/mcp",
+      "headers": {}
+    },
+    "s360": {
+      "tools": [
+        "*"
+      ],
+      "type": "http",
+      "url": "https://mcp.vnext.s360.msftcloudes.com",
+      "headers": {}
+    }
+  }
 }

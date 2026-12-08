@@ -3,3 +3,6 @@
 *.swo
 *.swn
 *~
+
+# Copilot CLI lock files created next to symlinked config
+copilot/.copilot/*.lock
