@@ -6,3 +6,7 @@
 
 # Copilot CLI lock files created next to symlinked config
 copilot/.copilot/*.lock
+
+# Pane autosave hook: lock dir and atomic-write temp files next to workspaces.json
+wezterm/.config/wezterm/.workspaces.json.lock/
+wezterm/.config/wezterm/workspaces.json.tmp-*

@@ -102,6 +102,7 @@ $Links = @(
     @{ LinkPath = "$HOME\.config\wezterm";            Target = 'wezterm\.config\wezterm';         Kind = 'Junction' }
     @{ LinkPath = "$env:LOCALAPPDATA\nvim";           Target = 'nvim\.config\nvim';               Kind = 'Junction' }
     @{ LinkPath = "$HOME\.copilot\skills";            Target = 'copilot\.copilot\skills';         Kind = 'Junction' }
+    @{ LinkPath = "$HOME\.copilot\hooks";             Target = 'copilot\.copilot\hooks';          Kind = 'Junction' }
     # File symlinks
     @{ LinkPath = "$HOME\.tmux.conf";                 Target = 'tmux\.tmux.conf';                 Kind = 'FileLink' }
     @{ LinkPath = "$HOME\.gitconfig";                 Target = 'git\.gitconfig';                  Kind = 'FileLink' }

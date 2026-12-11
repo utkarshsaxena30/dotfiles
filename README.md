@@ -16,6 +16,7 @@ dotfiles/
 ├── copilot/              -> package "copilot"
 │   └── .copilot/
 │       ├── skills/...        ~/.copilot/skills/...
+│       ├── hooks/...         ~/.copilot/hooks/... (pane autosave)
 │       ├── settings.json     ~/.copilot/settings.json
 │       └── mcp-config.json   ~/.copilot/mcp-config.json
 ├── git/                  -> package "git"
@@ -179,7 +180,7 @@ Run `.\setup-windows.ps1 -Check` to verify every link without changing anything.
 
 ## Copilot CLI config sync
 
-The `copilot` package shares three things across WSL and Windows: `settings.json` (preferences, plugins, marketplaces), `mcp-config.json` (MCP servers) and `skills/`. Both CLIs write through the symlinks, so `copilot config …`, `/model --global`, `/config` and `copilot mcp add` edit the file in this repo. Commit the change on one machine and pull it on the other.
+The `copilot` package shares three things across WSL and Windows: `settings.json` (preferences, plugins, marketplaces), `mcp-config.json` (MCP servers), `skills/` and `hooks/`. Both CLIs write through the symlinks, so `copilot config …`, `/model --global`, `/config` and `copilot mcp add` edit the file in this repo. Commit the change on one machine and pull it on the other.
 
 Everything else in `~/.copilot` stays machine-local and must not be added here. `config.json` holds login tokens and CLI-managed state, and `permissions-config.json` holds tool approvals keyed by OS-specific paths.
 
@@ -188,6 +189,19 @@ If a config file stops being a symlink, `.bashrc` prints a warning at shell star
 ### Why `copilot` is a shell function
 
 An organization-managed model default replaces the `model` from `settings.json` when a session starts and clears `contextTier`. Picking the model again in `/model` then gives it the default tier. Launch flags take precedence over the managed default. So `.bashrc` and `powershell/profile.ps1` define a `copilot` function that reads `model` and `contextTier` from `settings.json` and passes them as `--model` and `--context` to new sessions. Subcommands (`copilot mcp …`), `--resume`, `--continue` and explicit `--model` or `--context` pass through unchanged. Use `command copilot` in bash to bypass it.
+
+### Pane session autosave
+
+When you switch, fork, resume or start a session inside a startup Copilot pane, `workspaces.json` follows it. Nothing is needed on your side beyond sending a prompt.
+
+How the parts connect:
+
+1. When `wezterm.lua` spawns a `copilot` pane from a tab in `workspaces.json`, it gives that pane three environment variables: `DOTFILES_TAB` (tab title), `DOTFILES_PANE` (1-based pane index) and `DOTFILES_WS_JSON` (the `workspaces.json` path WezTerm read). WSL panes get them through an `export` in the launch command, and Windows panes through `set_environment_variables`. Panes opened by hand or from the `Ctrl-x s` picker don't get them, so the hook ignores those panes.
+2. Copilot CLI loads every `~/.copilot/hooks/*.json`. `hooks/pane-autosave.json` registers an `agentStop` hook, which runs after every reply and receives the current `sessionId` on stdin. Hooks inherit the pane's environment, so the hook knows which tab and pane it is running in.
+3. `hooks/pane-autosave.mjs` looks up the session in `~/.copilot/session-state/<id>/workspace.yaml`. It uses the name when you set one with `/rename` (`user_named: true`) and the session ID otherwise, since auto-generated titles are neither stable nor unique. If that pane's `session` already matches, it exits immediately. Otherwise it takes a lock, writes the new value, adds a `copilot_sessions` entry for named sessions that are missing one, and commits.
+4. The commit happens in the clone that owns the file WezTerm reads. That is the **Windows clone**, even when the hook runs in WSL. All changes go into a single rolling commit, `wezterm: autosave pane sessions`, whose body lists the latest `<tab> pane <n>: <session>` lines. While that commit isn't on any remote-tracking branch it gets amended. Once pushed, the next save starts a new one. If `workspaces.json` already had uncommitted edits, the hook writes the file but skips the commit, so it never sweeps your manual edits into an autosave.
+
+The hook never pushes or fetches, and errors never block Copilot. Each action is logged to `~/.copilot/logs/pane-autosave.log`. After pulling into the WSL clone you may need `git pull --rebase` if you also edited `workspaces.json` there.
 
 ## Declarative Multi-OS Workspace (`wezterm/.config/wezterm/workspaces.json`)
 

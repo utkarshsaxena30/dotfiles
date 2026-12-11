@@ -1,0 +1,19 @@
+# Lock files the CLI creates next to symlinked config. This file replaces stow's
+# default ignore list, so the defaults are repeated below.
+.*\.lock
+RCS
+.+,v
+CVS
+\.\#.+
+\.cvsignore
+\.svn
+_darcs
+\.hg
+\.git
+\.gitignore
+\.gitmodules
+.+~
+\#.*\#
+^/README.*
+^/LICENSE.*
+^/COPYING

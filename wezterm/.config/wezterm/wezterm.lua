@@ -113,7 +113,9 @@ local function expand_wsl_path(p, home_dir)
   return p
 end
 
-local function build_spawn_spec(pane_cfg, tab_cfg, ws_cfg)
+-- pane_index is the pane's position in its tab's "panes" list. Copilot panes built from
+-- workspaces.json get it as env vars so the Copilot pane-autosave hook can write back to it.
+local function build_spawn_spec(pane_cfg, tab_cfg, ws_cfg, pane_index)
   local settings = ws_cfg.settings or {}
   local distro = settings.wsl_distro or wsl_distro
   local home_dir = settings.wsl_home or wsl_home
@@ -137,6 +139,15 @@ local function build_spawn_spec(pane_cfg, tab_cfg, ws_cfg)
     end
   end
 
+  local autosave_env = nil
+  if pane_type == 'copilot' and pane_index and tab_cfg and tab_cfg.title then
+    autosave_env = {
+      DOTFILES_TAB = tab_cfg.title,
+      DOTFILES_PANE = tostring(pane_index),
+      DOTFILES_WS_JSON = WORKSPACES_JSON_PATH,
+    }
+  end
+
   if os_target == 'wsl' then
     local wsl_cwd = expand_wsl_path(cwd, home_dir)
     local inner_cmd
@@ -148,6 +159,10 @@ local function build_spawn_spec(pane_cfg, tab_cfg, ws_cfg)
         inner_cmd = string.format('cd %q && copilot --resume=%q; exec bash -i', wsl_cwd, session_name)
       else
         inner_cmd = string.format('cd %q && copilot --continue; exec bash -i', wsl_cwd)
+      end
+      if autosave_env then
+        inner_cmd = string.format('export DOTFILES_TAB=%q DOTFILES_PANE=%q DOTFILES_WS_JSON=%q; ',
+          autosave_env.DOTFILES_TAB, autosave_env.DOTFILES_PANE, autosave_env.DOTFILES_WS_JSON) .. inner_cmd
       end
     elseif pane_type == 'command' and custom_cmd then
       inner_cmd = string.format('cd %q && %s; exec bash -i', wsl_cwd, custom_cmd)
@@ -180,6 +195,7 @@ local function build_spawn_spec(pane_cfg, tab_cfg, ws_cfg)
       domain = { DomainName = 'local' },
       cwd = win_cwd,
       args = args,
+      set_environment_variables = autosave_env,
     }
   end
 end
@@ -199,7 +215,7 @@ local function populate_tab_panes(tab, first_pane, tab_cfg, ws_cfg)
     local p_cfg = pane_configs[i]
     local target_idx = p_cfg.target_pane or (i - 1)
     local target_pane = panes[target_idx] or panes[#panes]
-    local spec = build_spawn_spec(p_cfg, tab_cfg, ws_cfg)
+    local spec = build_spawn_spec(p_cfg, tab_cfg, ws_cfg, i)
 
     local direction = 'Right'
     if p_cfg.split then
@@ -247,7 +263,7 @@ wezterm.on('gui-startup', function(cmd)
   for _, tab_cfg in ipairs(tabs) do
     local group_key = (layout_mode == 'by_window_group') and (tab_cfg.window or 'default') or 'default'
     local first_pane_cfg = (tab_cfg.panes and tab_cfg.panes[1]) or { type = 'shell', os = tab_cfg.os, cwd = tab_cfg.cwd }
-    local first_spec = build_spawn_spec(first_pane_cfg, tab_cfg, ws_cfg)
+    local first_spec = build_spawn_spec(first_pane_cfg, tab_cfg, ws_cfg, 1)
 
     if not windows_by_group[group_key] then
       local tab, pane, window = mux.spawn_window(first_spec)
