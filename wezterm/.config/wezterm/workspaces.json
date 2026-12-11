@@ -63,12 +63,6 @@
       "name": "docker",
       "description": "Learning Docker"
     },
-    "cayman-playtest": {
-      "os": "windows",
-      "cwd": "C:\\Users\\utsaxena\\work",
-      "name": "cayman-playtest",
-      "description": "Cayman playtest"
-    },
     "cayman-s360": {
       "os": "windows",
       "cwd": "C:\\Users\\utsaxena\\work",
@@ -86,6 +80,24 @@
       "cwd": "C:\\Users\\utsaxena\\work",
       "name": "cayman-m365-xprice",
       "description": "Cayman M365 xprice"
+    },
+    "cayman-onboarding-2": {
+      "os": "windows",
+      "cwd": "C:\\Users\\utsaxena\\work",
+      "name": "cayman-onboarding-2",
+      "description": "Cayman onboarding (2)"
+    },
+    "cayman-canton": {
+      "os": "windows",
+      "cwd": "C:\\Users\\utsaxena\\work",
+      "name": "cayman-canton",
+      "description": "Cayman Canton"
+    },
+    "cayman-spn": {
+      "os": "windows",
+      "cwd": "C:\\Users\\utsaxena\\work",
+      "name": "cayman-spn",
+      "description": "Cayman SPN"
     }
   },
   "tabs": [
@@ -128,7 +140,7 @@
       "panes": [
         {
           "type": "copilot",
-          "session": "cayman-playtest"
+          "session": "cayman-onboarding-2"
         },
         {
           "type": "copilot",
@@ -139,14 +151,14 @@
         },
         {
           "type": "copilot",
-          "session": "cayman-wdp-icm-ask",
+          "session": "cayman-canton",
           "split": "bottom",
           "target_pane": 1,
           "size": 0.5
         },
         {
           "type": "copilot",
-          "session": "cayman-m365-xprice",
+          "session": "cayman-spn",
           "split": "bottom",
           "target_pane": 2,
           "size": 0.5
